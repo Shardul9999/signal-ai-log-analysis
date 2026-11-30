@@ -1,0 +1,12 @@
+{
+  "events": 10000,
+  "service": "load-173b617c",
+  "send_seconds": 60.0,
+  "achieved_events_per_minute": 9999.9,
+  "detector_completed": 10000,
+  "stored_logs": 10000,
+  "processing_p95_seconds": 1.13967245,
+  "processing_max_seconds": 1.204224,
+  "summary_end_to_end_seconds": 0.112763,
+  "passed": true
+}
