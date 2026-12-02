@@ -32,6 +32,26 @@ from .storage import session
 
 logger = logging.getLogger("pipeline")
 
+# How many incidents the summarizer works on at once. Kept small to stay within AI provider
+# rate limits (free tiers allow only a few requests per second).
+SUMMARY_CONCURRENCY = 5
+
+
+async def run_concurrently(handle, items, limit):
+    """Run handle(item) for every item, at most `limit` at a time.
+
+    If any fails, the others are cancelled and the error is raised (wrapped in an ExceptionGroup).
+    """
+    gate = asyncio.Semaphore(limit)
+
+    async def guarded(item):
+        async with gate:
+            await handle(item)
+
+    async with asyncio.TaskGroup() as group:
+        for item in items:
+            group.create_task(guarded(item))
+
 
 async def receipt(db, stage, event_id):
     result = await db.execute(
@@ -232,42 +252,55 @@ async def consume(stage):
     kafka = producer()
     await kafka.start()
     await consumer.start()
+
+    async def handle(message):
+        try:
+            data = json.loads(message.value)
+            if stage in {"processor", "detector"}:
+                event = LogEvent.model_validate(data)
+                too_old = event.timestamp < now() - timedelta(days=30)
+                if too_old or event.timestamp > now() + timedelta(minutes=5):
+                    raise ValueError("Timestamp outside retention/future allowance")
+                LAG.labels(stage).set(max(0, (now() - event.timestamp).total_seconds()))
+            await handler(data, redis)
+        except (ValidationError, ValueError, KeyError, json.JSONDecodeError):
+            # Never include raw logs or exception text in DLQ; those can expose secrets.
+            await kafka.send_and_wait(
+                "logs.deadletter",
+                {
+                    "stage": stage,
+                    "topic": topic,
+                    "partition": message.partition,
+                    "offset": message.offset,
+                    "reason": "invalid_event",
+                },
+                key=b"invalid",
+            )
+            FAILURES.labels(stage).inc()
+        except Exception:
+            FAILURES.labels(stage).inc()
+            logger.error("stage_failed", extra={"stage": stage})
+            # Do not commit transient failures. Exit and restart at last committed offset.
+            raise
+
     try:
         while True:
             batches = await consumer.getmany(timeout_ms=1000, max_records=100)
             for partition, messages in batches.items():
-                for message in messages:
-                    try:
-                        data = json.loads(message.value)
-                        if stage in {"processor", "detector"}:
-                            event = LogEvent.model_validate(data)
-                            if event.timestamp < now() - timedelta(
-                                days=30
-                            ) or event.timestamp > now() + timedelta(minutes=5):
-                                raise ValueError("Timestamp outside retention/future allowance")
-                            LAG.labels(stage).set(max(0, (now() - event.timestamp).total_seconds()))
-                        await handler(data, redis)
-                    except (ValidationError, ValueError, KeyError, json.JSONDecodeError):
-                        # Never include raw logs or exception text in DLQ; those can expose secrets.
-                        await kafka.send_and_wait(
-                            "logs.deadletter",
-                            {
-                                "stage": stage,
-                                "topic": topic,
-                                "partition": message.partition,
-                                "offset": message.offset,
-                                "reason": "invalid_event",
-                            },
-                            key=b"invalid",
-                        )
-                        FAILURES.labels(stage).inc()
-                    except Exception:
-                        FAILURES.labels(stage).inc()
-                        logger.error("stage_failed", extra={"stage": stage})
-                        # Do not commit transient failures. Exit and restart at last committed offset.
-                        raise
-                    await consumer.commit({partition: message.offset + 1})
-                    PROCESSED.labels(stage).inc()
+                if stage == "summarizer":
+                    # Summaries mostly wait on the AI provider, so run several at once; one at a
+                    # time made incidents that arrive together queue behind each other. Commit
+                    # only after the whole batch succeeds (re-runs are safe: summaries are
+                    # written once).
+                    await run_concurrently(handle, messages, SUMMARY_CONCURRENCY)
+                    await consumer.commit({partition: messages[-1].offset + 1})
+                    PROCESSED.labels(stage).inc(len(messages))
+                else:
+                    # Processor and detector stay in order: each log builds on the previous one.
+                    for message in messages:
+                        await handle(message)
+                        await consumer.commit({partition: message.offset + 1})
+                        PROCESSED.labels(stage).inc()
                 end = await consumer.end_offsets([partition])
                 OFFSET_LAG.labels(stage, str(partition.partition)).set(
                     end[partition] - await consumer.position(partition)
