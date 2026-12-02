@@ -96,13 +96,17 @@ async def summarize(incident: dict, logs: list[dict]) -> dict:
 async def _live_summary(messages: list[dict], evidence: list[dict], timeout: float) -> dict:
     from litellm import acompletion
 
+    model = settings().summary_model
+    # temperature=0 keeps answers steady on most models, but Google warns that Gemini 3 models
+    # can loop or reason worse below their default (1.0), so leave it unset for them.
+    sampling = {} if "gemini-3" in model else {"temperature": 0}
     result = await asyncio.wait_for(
         acompletion(
-            model=settings().summary_model,
+            model=model,
             messages=messages,
             response_format={"type": "json_object"},
             max_tokens=600,
-            temperature=0,
+            **sampling,
         ),
         timeout,
     )

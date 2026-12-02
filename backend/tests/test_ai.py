@@ -38,8 +38,11 @@ GOOD_REPLY = (
 )
 
 
-def fake_provider(monkeypatch, failures: int):
-    """Live mode with a fake AI provider that fails `failures` times, then answers. Returns the call log."""
+def fake_provider(monkeypatch, failures: int, model: str = "openai/gpt-4o-mini"):
+    """Live mode with a fake AI provider that fails `failures` times, then answers.
+
+    Returns the call log: the keyword arguments of every call.
+    """
     import litellm
     from app import ai
     from app.config import settings
@@ -47,12 +50,12 @@ def fake_provider(monkeypatch, failures: int):
     calls = []
 
     async def acompletion(**kwargs):
-        calls.append(kwargs["model"])
+        calls.append(kwargs)
         if len(calls) <= failures:
             raise RuntimeError("503 This model is currently experiencing high demand")
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=GOOD_REPLY))])
 
-    live = settings().model_copy(update={"ai_mode": "live"})
+    live = settings().model_copy(update={"ai_mode": "live", "summary_model": model})
     monkeypatch.setattr(ai, "settings", lambda: live)
     monkeypatch.setattr(ai, "SUMMARY_RETRY_PAUSES", (0.01, 0.01))
     monkeypatch.setattr(litellm, "acompletion", acompletion)
@@ -73,3 +76,17 @@ async def test_live_summary_falls_back_after_three_failures(monkeypatch):
     result = await summarize(INCIDENT, EVIDENCE)
     assert result["mode"] == "fallback" and result["confidence"] == 0
     assert len(calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_temperature_is_left_unset_for_gemini_3(monkeypatch):
+    calls = fake_provider(monkeypatch, failures=0, model="gemini/gemini-3.5-flash-lite")
+    await summarize(INCIDENT, EVIDENCE)
+    assert "temperature" not in calls[0]
+
+
+@pytest.mark.asyncio
+async def test_temperature_is_zero_for_other_models(monkeypatch):
+    calls = fake_provider(monkeypatch, failures=0)
+    await summarize(INCIDENT, EVIDENCE)
+    assert calls[0]["temperature"] == 0
