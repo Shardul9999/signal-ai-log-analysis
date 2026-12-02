@@ -270,6 +270,195 @@ function ThroughputChart({ logs }: { logs: Log[] }) {
   );
 }
 
+/* ---------- Incident timeline ---------- */
+const INCIDENT_KINDS: Record<string, { label: string; cls: string }> = {
+  error_cluster: { label: "New error pattern", cls: "k-new" },
+  error_rate: { label: "Error spike", cls: "k-rate" },
+  latency: { label: "Latency spike", cls: "k-lat" },
+};
+const kindOf = (kind: string) =>
+  INCIDENT_KINDS[kind] ?? { label: readable(kind), cls: "k-new" };
+const TIMELINE_RANGES = {
+  "1h": { ms: 3600_000, words: "hour" },
+  "6h": { ms: 6 * 3600_000, words: "6 hours" },
+  "24h": { ms: 24 * 3600_000, words: "24 hours" },
+};
+type TimelineRange = keyof typeof TIMELINE_RANGES;
+const incidentEnd = (i: Incident) => new Date(i.last_seen || i.first_seen).getTime();
+const duration = (ms: number) => {
+  const m = Math.round(ms / 60000);
+  return m < 1 ? "under 1m" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+};
+const shorten = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+function TimelineLegend({ note }: { note: string }) {
+  return (
+    <>
+      {Object.values(INCIDENT_KINDS).map((k) => (
+        <span key={k.cls}>
+          <i className={`key ${k.cls}`} />
+          {k.label}
+        </span>
+      ))}
+      <span className="dim">{note}</span>
+    </>
+  );
+}
+
+function IncidentTimeline({
+  incidents,
+  onOpen,
+}: {
+  incidents: Incident[];
+  onOpen: (id: string) => void;
+}) {
+  const [range, setRange] = useState<TimelineRange>("6h");
+  return (
+    <Tile
+      className="span-4"
+      label="Incident timeline"
+      right={
+        <div className="seg" role="group" aria-label="Time range">
+          {(Object.keys(TIMELINE_RANGES) as TimelineRange[]).map((value) => (
+            <button
+              key={value}
+              className={range === value ? "on" : ""}
+              aria-pressed={range === value}
+              onClick={() => setRange(value)}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <TimelineLanes incidents={incidents} range={range} onOpen={onOpen} />
+    </Tile>
+  );
+}
+
+function TimelineLanes({
+  incidents,
+  range,
+  onOpen,
+}: {
+  incidents: Incident[];
+  range: TimelineRange;
+  onOpen: (id: string) => void;
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<string | null>(null);
+  const { ms: span, words } = TIMELINE_RANGES[range];
+  const now = Date.now();
+  const start = now - span;
+  const shown = incidents.filter((i) => incidentEnd(i) >= start);
+  // One row per service, most recently active first.
+  const lanes = [...new Set(
+    [...shown].sort((a, b) => incidentEnd(b) - incidentEnd(a)).map((i) => i.service),
+  )];
+  const maxLanes = 10;
+  const visible = lanes.slice(0, maxLanes);
+  const labelW = width < 560 ? 104 : 168;
+  const rowH = 30;
+  const plotW = Math.max(0, width - labelW);
+  const x = (t: number) => labelW + ((Math.max(t, start) - start) / span) * plotW;
+  const active = shown.find((i) => i.id === hover);
+  return (
+    <div className="chart">
+      <div className="chart-readout">
+        {active ? (
+          <>
+            <strong>{active.service}</strong>
+            <span>
+              <i className={`key ${kindOf(active.kind).cls}`} />
+              {kindOf(active.kind).label}
+            </span>
+            <span className="mono">
+              {hhmm(new Date(active.first_seen).getTime())} · {duration(incidentEnd(active) - new Date(active.first_seen).getTime())}
+            </span>
+            <span className="dim">{active.status}</span>
+          </>
+        ) : (
+          <TimelineLegend note={`${plural(shown.length, "incident")} in the last ${words}`} />
+        )}
+      </div>
+      <div ref={ref} className="chart-canvas" onMouseLeave={() => setHover(null)}>
+        {!shown.length && (
+          <div className="chart-empty chart-empty-full">No incidents in the last {words}</div>
+        )}
+        {width > 0 && shown.length > 0 && (
+          <svg
+            width={width}
+            height={visible.length * rowH}
+            role="img"
+            aria-label={`${plural(shown.length, "incident")} across ${plural(lanes.length, "service")} in the last ${words}`}
+          >
+            {[0.25, 0.5, 0.75].map((f) => (
+              <line
+                key={f}
+                className="grid-line"
+                x1={Math.round(labelW + f * plotW) + 0.5}
+                x2={Math.round(labelW + f * plotW) + 0.5}
+                y1={0}
+                y2={visible.length * rowH}
+              />
+            ))}
+            {visible.map((name, row) => (
+              <g key={name}>
+                <line
+                  className="lane-line"
+                  x1={labelW}
+                  x2={width}
+                  y1={row * rowH + rowH / 2 + 0.5}
+                  y2={row * rowH + rowH / 2 + 0.5}
+                />
+                <text className="lane-label" x={0} y={row * rowH + rowH / 2 + 4}>
+                  {shorten(name, labelW < 150 ? 12 : 21)}
+                </text>
+                {shown
+                  .filter((i) => i.service === name)
+                  // Long "new error" bars first, so shorter spikes are drawn on top of them.
+                  .sort((a, b) => Number(a.kind !== "error_cluster") - Number(b.kind !== "error_cluster"))
+                  .map((i) => {
+                    const left = x(new Date(i.first_seen).getTime());
+                    const w = Math.max(6, x(incidentEnd(i)) - left);
+                    return (
+                      <rect
+                        key={i.id}
+                        className={`lane-bar ${kindOf(i.kind).cls} ${isActive(i) ? "" : "is-closed"} ${hover === i.id ? "is-hover" : ""}`}
+                        x={Math.min(left, width - w)}
+                        y={row * rowH + 8}
+                        width={w}
+                        height={rowH - 16}
+                        rx={3}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${i.service}: ${kindOf(i.kind).label}, ${i.status}`}
+                        onMouseEnter={() => setHover(i.id)}
+                        onFocus={() => setHover(i.id)}
+                        onClick={() => onOpen(i.id)}
+                        onKeyDown={(e) => e.key === "Enter" && onOpen(i.id)}
+                      />
+                    );
+                  })}
+              </g>
+            ))}
+          </svg>
+        )}
+      </div>
+      {lanes.length > maxLanes && (
+        <p className="lane-more dim">+ {plural(lanes.length - maxLanes, "more service")}</p>
+      )}
+      <div className="chart-axis mono" style={{ paddingLeft: labelW }}>
+        <span>{hhmm(start)}</span>
+        <span>{hhmm(start + span / 2)}</span>
+        <span>Now</span>
+      </div>
+    </div>
+  );
+}
+
 function RateRing({ rate }: { rate: number }) {
   const size = 148,
     stroke = 10,
@@ -972,6 +1161,8 @@ function App() {
                 )}
               </ul>
             </Tile>
+
+            <IncidentTimeline incidents={incidents} onOpen={openIncident} />
 
             <Tile
               className="span-2"
