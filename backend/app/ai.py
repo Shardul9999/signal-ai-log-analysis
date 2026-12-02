@@ -1,10 +1,18 @@
 import asyncio
 import hashlib
 import json
+import logging
 import numpy as np
 from .config import settings
 from .schemas import Summary
 from .security import canonical_message, redact
+
+log = logging.getLogger(__name__)
+
+# Total time allowed for a live summary, across all attempts, and the pauses between attempts
+# (2 pauses = up to 3 attempts).
+SUMMARY_BUDGET_SECONDS = 7.0
+SUMMARY_RETRY_PAUSES = (0.5, 1.0)
 
 # Spell out every field's type and limit (they mirror schemas.Summary): models differ in what
 # they assume, e.g. Gemini answered confidence "high" when the type was left unstated.
@@ -63,32 +71,42 @@ async def summarize(incident: dict, logs: list[dict]) -> dict:
     )
     if settings().ai_mode != "live":
         return {**fallback.model_dump(), "mode": "offline"}
+    messages = [
+        {"role": "system", "content": SUMMARY_INSTRUCTIONS},
+        {"role": "user", "content": json.dumps({"incident": incident, "logs": evidence}, default=str)},
+    ]
+    # Providers often fail briefly (503 "high demand", 429, a slow or malformed reply), so retry
+    # a few times, but keep the whole thing within one time budget to stay under the 10 s target.
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + SUMMARY_BUDGET_SECONDS
+    for attempt, pause in enumerate((*SUMMARY_RETRY_PAUSES, None), start=1):
+        try:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            return {**await _live_summary(messages, evidence, remaining), "mode": "live"}
+        except Exception as error:  # noqa: BLE001 - any failure falls back to the safe summary
+            log.warning("AI summary attempt %d failed: %s: %s", attempt, type(error).__name__, str(error)[:200])
+            if pause is None or deadline - loop.time() <= pause:
+                break
+            await asyncio.sleep(pause)
+    return {**fallback.model_dump(), "mode": "fallback"}
+
+
+async def _live_summary(messages: list[dict], evidence: list[dict], timeout: float) -> dict:
     from litellm import acompletion
 
-    try:
-        result = await asyncio.wait_for(
-            acompletion(
-                model=settings().summary_model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": SUMMARY_INSTRUCTIONS,
-                    },
-                    {
-                        "role": "user",
-                        "content": json.dumps({"incident": incident, "logs": evidence}, default=str),
-                    },
-                ],
-                response_format={"type": "json_object"},
-                max_tokens=600,
-                temperature=0,
-            ),
-            7,
-        )
-        summary = Summary.model_validate_json(result.choices[0].message.content)
-        allowed = {e["id"] for e in evidence}
-        if not set(summary.evidence_ids) <= allowed:
-            raise ValueError("Summary cites unavailable evidence")
-        return {**summary.model_dump(), "mode": "live"}
-    except Exception:
-        return {**fallback.model_dump(), "mode": "fallback"}
+    result = await asyncio.wait_for(
+        acompletion(
+            model=settings().summary_model,
+            messages=messages,
+            response_format={"type": "json_object"},
+            max_tokens=600,
+            temperature=0,
+        ),
+        timeout,
+    )
+    summary = Summary.model_validate_json(result.choices[0].message.content)
+    if not set(summary.evidence_ids) <= {e["id"] for e in evidence}:
+        raise ValueError("Summary cites unavailable evidence")
+    return summary.model_dump()
