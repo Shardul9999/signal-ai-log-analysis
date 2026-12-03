@@ -24,7 +24,6 @@
   --hover: rgba(255, 255, 255, 0.7);
   --edge-a: rgba(255, 255, 255, 1);
   --edge-b: rgba(255, 255, 255, 0.45);
-  --sheen: rgba(255, 255, 255, 0.55);
   --shadow: 0 1px 2px rgba(20, 24, 40, 0.06), 0 12px 32px -14px rgba(20, 24, 40, 0.2);
   --blur: 24px;
   --sat: 160%;
@@ -45,7 +44,6 @@
   --on-ink: #15171c;
   --edge-a: rgba(255, 255, 255, 0.3);
   --edge-b: rgba(255, 255, 255, 0.05);
-  --sheen: rgba(255, 255, 255, 0.08);
   --shadow: 0 2px 4px rgba(10, 12, 20, 0.12), 0 18px 40px -16px rgba(10, 12, 20, 0.5);
 }
 
@@ -69,8 +67,7 @@
   --hover: rgba(255, 255, 255, 0.07);
   --edge-a: rgba(255, 255, 255, 0.24);
   --edge-b: rgba(255, 255, 255, 0.05);
-  --sheen: rgba(255, 255, 255, 0.06);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 /* In the dark the key panels are the brighter, raised glass. */
 :root[data-look][data-theme="dark"] .feature {
@@ -78,7 +75,7 @@
   --highlight: rgba(255, 255, 255, 0.08);
   --edge-a: rgba(255, 255, 255, 0.32);
   --edge-b: rgba(255, 255, 255, 0.07);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 48px -18px rgba(0, 0, 0, 0.9);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 /* White text on bright red is too faint in the dark; use dark text. */
 :root[data-look][data-theme="dark"] .lvl-critical {
@@ -132,28 +129,9 @@
   mask-composite: exclude;
   pointer-events: none;
 }
-/* Specular sheen that follows the pointer across the hovered tile. */
-:root[data-look] .tile::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(
-    520px circle at var(--mx, 50%) var(--my, -30%),
-    var(--sheen),
-    transparent 60%
-  );
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
-:root[data-look] .tile:hover::after {
-  opacity: 1;
-}
 :root[data-look] .login-card {
   position: relative;
-  border-radius: 28px;
+  border-radius: 20px;
 }
 
 /* Sidebar */
@@ -223,11 +201,6 @@
 }
 
 /* ---------- Comfort settings ---------- */
-@media (prefers-reduced-motion: reduce) {
-  :root[data-look] .tile::after {
-    display: none;
-  }
-}
 @media (prefers-reduced-transparency: reduce) {
   :root[data-look] .tile,
   :root[data-look] .side,

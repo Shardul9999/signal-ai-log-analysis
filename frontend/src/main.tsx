@@ -28,18 +28,6 @@ const initialTheme: Theme =
       ? "dark"
       : "light";
 document.documentElement.dataset.theme = initialTheme;
-// Feed the pointer position to the hovered tile for its glass sheen.
-window.addEventListener(
-  "pointermove",
-  (event) => {
-    const tile = (event.target as Element | null)?.closest?.(".tile");
-    if (!(tile instanceof HTMLElement)) return;
-    const box = tile.getBoundingClientRect();
-    tile.style.setProperty("--mx", `${event.clientX - box.left}px`);
-    tile.style.setProperty("--my", `${event.clientY - box.top}px`);
-  },
-  { passive: true },
-);
 
 type Log = {
   id: string;
@@ -142,6 +130,7 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
 };
+// One icon size and stroke across the whole app.
 function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (
     <svg
@@ -150,7 +139,7 @@ function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -660,7 +649,7 @@ function App() {
       setError("");
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Unable to refresh the workspace.",
+        e instanceof Error ? e.message : "Unable to refresh the workspace",
       );
     }
   }, [api]);
@@ -777,7 +766,7 @@ function App() {
   let heroTitle: string, heroText: string;
   if (!logs.length && !incidents.length) {
     heroTitle = "Waiting for events";
-    heroText = "Click Sample logs or send events to the ingest API.";
+    heroText = "Click Sample logs or send events to the ingest API";
   } else if (openIncidents.length) {
     heroTitle = `${plural(openIncidents.length, "incident")} need${openIncidents.length === 1 ? "s" : ""} attention`;
     const affected = new Set(openIncidents.map((i) => i.service)).size;
@@ -785,10 +774,10 @@ function App() {
     heroText = `${plural(affected, "service")} affected · latest ${ago(new Date(newest).toISOString())}`;
   } else if (ackCount) {
     heroTitle = `${plural(ackCount, "incident")} being handled`;
-    heroText = "Acknowledged and waiting to be resolved.";
+    heroText = "Acknowledged and waiting to be resolved";
   } else {
     heroTitle = "All quiet";
-    heroText = `No active incidents across ${plural(services.length, "service")}.`;
+    heroText = `No active incidents across ${plural(services.length, "service")}`;
   }
 
   async function login(event: React.FormEvent) {
@@ -838,7 +827,7 @@ function App() {
       setNotice("100 sample events sent");
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not generate sample logs.",
+        e instanceof Error ? e.message : "Could not generate sample logs",
       );
     } finally {
       setSeeding(false);
@@ -851,7 +840,7 @@ function App() {
       await refresh();
       setNotice(`Incident ${status}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update incident.");
+      setError(e instanceof Error ? e.message : "Could not update incident");
     } finally {
       setPending("");
     }
@@ -865,7 +854,7 @@ function App() {
       });
       setNotice(`Alerts for ${service} paused for 30 minutes`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not pause alerts.");
+      setError(e instanceof Error ? e.message : "Could not pause alerts");
     } finally {
       setPending("");
     }
@@ -945,7 +934,7 @@ function App() {
                 disabled={pending === i.id}
                 onClick={() => void change(i.id, "dismissed")}
               >
-                <Icon name="close" size={14} />
+                <Icon name="close" />
               </button>
             </div>
           )}
@@ -954,7 +943,7 @@ function App() {
           <div className="inc-detail">
             <div>
               <span className="label">Suspected cause</span>
-              <p>{s.suspected_cause || "Not determined yet."}</p>
+              <p>{s.suspected_cause || "Not determined yet"}</p>
             </div>
             <div>
               <span className="label">Next steps</span>
@@ -965,7 +954,7 @@ function App() {
                   ))}
                 </ol>
               ) : (
-                <p>None suggested.</p>
+                <p>None suggested</p>
               )}
             </div>
             <div>
@@ -987,7 +976,7 @@ function App() {
               </dl>
             </div>
             <button className="text-link" onClick={() => inspectService(i.service)}>
-              View {i.service} logs <Icon name="arrow" size={13} />
+              View {i.service} logs <Icon name="arrow" />
             </button>
           </div>
         )}
@@ -1047,8 +1036,8 @@ function App() {
             title="No matching events"
             text={
               logs.length
-                ? "Try another search or clear the filters."
-                : "Click Sample logs or send events to the ingest API."
+                ? "Try another search or clear the filters"
+                : "Click Sample logs or send events to the ingest API"
             }
           />
         )}
@@ -1089,7 +1078,7 @@ function App() {
             )}
             <button className="pill-btn pill-ink pill-lg" disabled={authenticating}>
               {authenticating ? "Connecting…" : "Connect"}
-              <Icon name="arrow" size={16} />
+              <Icon name="arrow" />
             </button>
             <small id="key-hint">
               Find API_KEY in the project’s .env file. It stays in this tab’s
@@ -1115,7 +1104,7 @@ function App() {
               title={name}
               onClick={() => setTab(name)}
             >
-              <Icon name={tabIcons[name]} size={18} />
+              <Icon name={tabIcons[name]} />
               <span className="side-label">{name}</span>
               {name === "Incidents" && openIncidents.length > 0 && (
                 <span className="tab-badge">{openIncidents.length}</span>
@@ -1150,7 +1139,7 @@ function App() {
                 title={value === "light" ? "Light theme" : "Dark theme"}
                 onClick={() => chooseTheme(value)}
               >
-                <Icon name={value === "light" ? "sun" : "moon"} size={15} />
+                <Icon name={value === "light" ? "sun" : "moon"} />
                 <span className="side-label">{value === "light" ? "Light" : "Dark"}</span>
               </button>
             ))}
@@ -1161,11 +1150,11 @@ function App() {
             onClick={() => void seed()}
             title="Send 100 sample events"
           >
-            <Icon name="plus" size={15} />
+            <Icon name="plus" />
             <span className="side-label">{seeding ? "Sending…" : "Sample logs"}</span>
           </button>
           <button className="side-link" onClick={logout} aria-label="Disconnect" title="Disconnect">
-            <Icon name="logout" size={16} />
+            <Icon name="logout" />
             <span className="side-label">Disconnect</span>
           </button>
         </div>
@@ -1192,11 +1181,11 @@ function App() {
                   <div className="hero-foot">
                     {activeIncidents.length > 0 ? (
                       <button className="pill-btn pill-ink" onClick={() => setTab("Incidents")}>
-                        Review incidents <Icon name="arrow" size={15} />
+                        Review incidents <Icon name="arrow" />
                       </button>
                     ) : (
                       <button className="pill-btn" onClick={() => setTab("Logs")}>
-                        Open logs <Icon name="arrow" size={15} />
+                        Open logs <Icon name="arrow" />
                       </button>
                     )}
                     <span className="dim">
@@ -1225,7 +1214,7 @@ function App() {
                       <li className="hero-more">
                         <button onClick={() => setTab("Incidents")}>
                           +{activeIncidents.length - worstIncidents.length} more
-                          <Icon name="arrow" size={13} />
+                          <Icon name="arrow" />
                         </button>
                       </li>
                     )}
@@ -1290,7 +1279,7 @@ function App() {
               {logs.length ? (
                 <ThroughputChart logs={logs} />
               ) : (
-                <Empty title="No events yet" text="The chart fills as events arrive." />
+                <Empty title="No events yet" text="The chart fills as events arrive" />
               )}
             </Tile>
 
@@ -1298,7 +1287,7 @@ function App() {
               label="Error patterns"
               right={
                 <button className="text-link" onClick={() => setTab("Clusters")}>
-                  View <Icon name="arrow" size={13} />
+                  View <Icon name="arrow" />
                 </button>
               }
             >
@@ -1335,7 +1324,7 @@ function App() {
               label="Active incidents"
               right={
                 <button className="text-link" onClick={() => setTab("Incidents")}>
-                  All <Icon name="arrow" size={13} />
+                  All <Icon name="arrow" />
                 </button>
               }
             >
@@ -1344,7 +1333,7 @@ function App() {
                   {activeIncidents.slice(0, 4).map((i) => incidentItem(i, true))}
                 </div>
               ) : (
-                <Empty title="All clear" text="No open or acknowledged incidents." />
+                <Empty title="All clear" text="No open or acknowledged incidents" />
               )}
             </Tile>
 
@@ -1367,7 +1356,7 @@ function App() {
                   ))}
                 </ul>
               ) : (
-                <Empty title="No services yet" text="Services appear as logs arrive." />
+                <Empty title="No services yet" text="Services appear as logs arrive" />
               )}
             </Tile>
 
@@ -1376,7 +1365,7 @@ function App() {
               label="Latest events"
               right={
                 <button className="text-link" onClick={() => setTab("Logs")}>
-                  All logs <Icon name="arrow" size={13} />
+                  All logs <Icon name="arrow" />
                 </button>
               }
             >
@@ -1398,7 +1387,7 @@ function App() {
           >
             <div className="toolbar">
               <label className="search">
-                <Icon name="search" size={15} />
+                <Icon name="search" />
                 <input
                   type="search"
                   aria-label="Search recent logs"
@@ -1448,7 +1437,7 @@ function App() {
                   onClick={() => void mute()}
                   title={`Suppress alerts for ${service} during a deploy; logs are still collected`}
                 >
-                  <Icon name="pause" size={14} />
+                  <Icon name="pause" />
                   Pause {service} alerts · 30m
                 </button>
               )}
@@ -1505,7 +1494,7 @@ function App() {
                       last {ago(c.last_seen)}
                     </span>
                     <button className="pill-btn" onClick={() => inspectService(c.service)}>
-                      Logs <Icon name="arrow" size={14} />
+                      Logs <Icon name="arrow" />
                     </button>
                   </li>
                 ))}
@@ -1513,7 +1502,7 @@ function App() {
             ) : (
               <Empty
                 title="No patterns yet"
-                text="Warning and error logs are grouped into recurring patterns here."
+                text="Warning and error logs are grouped into recurring patterns here"
               />
             )}
           </Tile>
@@ -1526,16 +1515,16 @@ function App() {
             <span className="dot dot-red" />
             <span>{error}</span>
             <button aria-label="Dismiss error" onClick={() => setError("")}>
-              <Icon name="close" size={14} />
+              <Icon name="close" />
             </button>
           </div>
         )}
         {notice && (
           <div className="toast" role="status">
-            <Icon name="check" size={15} />
+            <Icon name="check" />
             <span>{notice}</span>
             <button aria-label="Dismiss notification" onClick={() => setNotice("")}>
-              <Icon name="close" size={14} />
+              <Icon name="close" />
             </button>
           </div>
         )}
