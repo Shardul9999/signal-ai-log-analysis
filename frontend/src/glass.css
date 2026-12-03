@@ -1,0 +1,239 @@
+/* ============ Frosted glass ============
+   Glass panels on a calm, flat background, in a light and a dark theme
+   (<html data-theme>). No coloured backdrop: each pane reads as glass from
+   its lit rim, a soft top highlight and its shadow. Real blur is kept for
+   the surfaces content scrolls under (phone bottom bar, toasts).
+   No data-look = the original paper design. */
+
+/* ---------- Light theme ---------- */
+:root[data-look] {
+  --bg: #e4e7ec;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-solid: #f6f7fa;
+  --highlight: rgba(255, 255, 255, 0.7);
+  --tile: rgba(255, 255, 255, 0.6);
+  --field: rgba(255, 255, 255, 0.6);
+  --ink: #15171c;
+  --ink-2: #3b404b;
+  --muted: #5a606c;
+  --line: rgba(21, 23, 28, 0.09);
+  --track: rgba(21, 23, 28, 0.08);
+  --red: #c4352a;
+  --chart-ok: #2a2d35;
+  --on-ink: #ffffff;
+  --hover: rgba(255, 255, 255, 0.7);
+  --edge-a: rgba(255, 255, 255, 1);
+  --edge-b: rgba(255, 255, 255, 0.45);
+  --sheen: rgba(255, 255, 255, 0.55);
+  --shadow: 0 1px 2px rgba(20, 24, 40, 0.06), 0 12px 32px -14px rgba(20, 24, 40, 0.2);
+  --blur: 24px;
+  --sat: 160%;
+}
+/* Key panels (status, throughput) are smoked glass. */
+:root[data-look] .feature {
+  --glass: #17191f;
+  --highlight: rgba(255, 255, 255, 0.07);
+  --tile: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.07);
+  --ink: #f2f3f6;
+  --ink-2: #c8ccd5;
+  --muted: #9ba1ad;
+  --line: rgba(255, 255, 255, 0.09);
+  --track: rgba(255, 255, 255, 0.09);
+  --red: #ff7262;
+  --chart-ok: #e6e9ef;
+  --on-ink: #15171c;
+  --edge-a: rgba(255, 255, 255, 0.3);
+  --edge-b: rgba(255, 255, 255, 0.05);
+  --sheen: rgba(255, 255, 255, 0.08);
+  --shadow: 0 2px 4px rgba(10, 12, 20, 0.12), 0 18px 40px -16px rgba(10, 12, 20, 0.5);
+}
+
+/* ---------- Dark theme ---------- */
+:root[data-look][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0c10;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-solid: #17191e;
+  --highlight: rgba(255, 255, 255, 0.06);
+  --tile: rgba(255, 255, 255, 0.06);
+  --field: rgba(255, 255, 255, 0.06);
+  --ink: #eef0f4;
+  --ink-2: #c3c8d2;
+  --muted: #959cab;
+  --line: rgba(255, 255, 255, 0.08);
+  --track: rgba(255, 255, 255, 0.08);
+  --red: #ff6b5a;
+  --chart-ok: #dfe3ea;
+  --on-ink: #0d0f14;
+  --hover: rgba(255, 255, 255, 0.07);
+  --edge-a: rgba(255, 255, 255, 0.24);
+  --edge-b: rgba(255, 255, 255, 0.05);
+  --sheen: rgba(255, 255, 255, 0.06);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+/* In the dark the key panels are the brighter, raised glass. */
+:root[data-look][data-theme="dark"] .feature {
+  --glass: rgba(255, 255, 255, 0.085);
+  --highlight: rgba(255, 255, 255, 0.08);
+  --edge-a: rgba(255, 255, 255, 0.32);
+  --edge-b: rgba(255, 255, 255, 0.07);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 48px -18px rgba(0, 0, 0, 0.9);
+}
+/* White text on bright red is too faint in the dark; use dark text. */
+:root[data-look][data-theme="dark"] .lvl-critical {
+  color: #1d0c09;
+}
+:root[data-look][data-theme="dark"] .lvl-critical::before {
+  background: #1d0c09;
+}
+
+/* While incidents are open the status panel's rim glows red: one clear signal. */
+:root[data-look][data-health="alert"] .hero {
+  --edge-a: rgba(255, 128, 108, 0.8);
+  --edge-b: rgba(255, 128, 108, 0.14);
+}
+
+/* ---------- Glass surfaces ---------- */
+:root[data-look] body {
+  background: var(--bg);
+}
+/* Static panes: nothing ever moves behind them, so blur would add GPU work
+   and no visible effect. The glass comes from translucency, rim and highlight. */
+:root[data-look] .tile,
+:root[data-look] .side,
+:root[data-look] .login-card {
+  isolation: isolate;
+  background-color: var(--glass);
+  background-image: linear-gradient(160deg, var(--highlight), transparent 45%);
+  box-shadow: var(--shadow);
+}
+/* Edge light: brighter where light would catch the rim (top-left, bottom-right). */
+:root[data-look] .tile::before,
+:root[data-look] .side::before,
+:root[data-look] .login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    var(--edge-a),
+    var(--edge-b) 32%,
+    var(--edge-b) 68%,
+    color-mix(in srgb, var(--edge-a) 60%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* Specular sheen that follows the pointer across the hovered tile. */
+:root[data-look] .tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, -30%),
+    var(--sheen),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+:root[data-look] .tile:hover::after {
+  opacity: 1;
+}
+:root[data-look] .login-card {
+  position: relative;
+  border-radius: 28px;
+}
+
+/* Sidebar */
+:root[data-look] .side-nav button:not(.on):hover,
+:root[data-look] .side-link:hover {
+  background: var(--hover);
+}
+:root[data-look] .side .tag {
+  border-color: var(--line);
+}
+@media (max-width: 700px) {
+  /* On phones the sidebar is a plain header; only the bottom bar is glass.
+     (A blurred parent would also trap the fixed bar inside it.) */
+  :root[data-look] .side {
+    isolation: auto; /* otherwise the fixed bar is stacked below the tiles */
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  :root[data-look] .side::before {
+    display: none;
+  }
+  /* Content scrolls under the bar, so this one is real frosted glass. */
+  :root[data-look] .side-nav {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+    backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+    box-shadow:
+      inset 0 1px 0 var(--edge-a),
+      inset 0 0 0 1px var(--edge-b),
+      var(--shadow);
+  }
+  :root[data-look] .side-link,
+  :root[data-look] .theme-seg button {
+    background-color: var(--glass);
+    border-color: var(--line);
+  }
+}
+:root[data-look] .round-btn,
+:root[data-look] .pill-btn:not(.pill-ink) {
+  border-color: var(--line);
+  background: var(--tile);
+}
+
+/* Solid controls keep their contrast: text uses --on-ink, never a translucent tile. */
+:root[data-look] .pill-ink,
+:root[data-look] .side-nav button.on,
+:root[data-look] .seg button.on,
+:root[data-look] .toast {
+  color: var(--on-ink);
+}
+:root[data-look] .pill-ink,
+:root[data-look] .side-nav button.on,
+:root[data-look] .seg button.on {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px -4px rgba(10, 12, 20, 0.35);
+}
+:root[data-look] .toast {
+  box-shadow: 0 16px 40px rgba(10, 12, 20, 0.3);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+}
+:root[data-look] .inc-detail {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ---------- Comfort settings ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look] .tile::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look] .tile,
+  :root[data-look] .side,
+  :root[data-look] .login-card {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

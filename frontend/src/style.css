@@ -120,7 +120,7 @@ button:disabled {
 
 /* ============ Numbers ============ */
 .big-num {
-  font-size: 52px;
+  font-size: clamp(48px, 22cqi, 88px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -272,43 +272,119 @@ button:disabled {
   font-size: 14px;
 }
 
-/* ============ Shell ============ */
-.top {
+/* ============ Shell ============
+   A sidebar plus a grid that fills the whole window: the same gap
+   surrounds every tile and the window edge, so nothing floats. */
+.app {
+  --gap: 16px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 20px 32px;
+  grid-template-columns: 228px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gap);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--gap);
 }
-.tabs {
+.side {
+  position: sticky;
+  top: var(--gap);
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
+  flex-direction: column;
+  gap: 30px;
+  height: calc(100vh - 2 * var(--gap));
+  height: calc(100dvh - 2 * var(--gap));
+  padding: 26px 12px 12px;
+  border-radius: 24px;
   background: var(--tile);
-}
-.tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--ink-2);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.tabs button:hover {
   color: var(--ink);
 }
-.tabs button.on {
+.side .wordmark {
+  padding: 0 12px;
+}
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.side-nav button,
+.side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.side-nav button:not(.on):hover,
+.side-link:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+.side-nav button.on {
   background: var(--ink);
   color: var(--tile);
+}
+.side-nav .tab-badge {
+  margin-left: auto;
+}
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+.side-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 12px 6px;
+}
+.side-seed {
+  width: 100%;
+  height: 42px;
+}
+.theme-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--track);
+}
+.theme-seg button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.theme-seg button:hover {
+  color: var(--ink);
+}
+.theme-seg button.on {
+  background: var(--hover, var(--tile));
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.side-link {
+  height: 40px;
+  font-size: 14px;
 }
 .tab-badge {
   display: inline-grid;
@@ -323,17 +399,10 @@ button:disabled {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.top-right {
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .live {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-right: 4px;
   color: var(--ink-2);
   font-size: 13.5px;
   font-weight: 500;
@@ -350,16 +419,18 @@ button:disabled {
   font-weight: 500;
 }
 .page {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 4px 32px 72px;
+  min-width: 0;
+}
+/* Single-tile pages (Logs, Incidents, Clusters) reach the bottom of the window. */
+.page > .tile {
+  min-height: calc(100dvh - 2 * var(--gap));
 }
 
 /* ============ Tiles ============ */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--gap);
 }
 .span-2 {
   grid-column: span 2;
@@ -371,6 +442,7 @@ button:disabled {
   grid-column: span 4;
 }
 .tile {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -407,10 +479,20 @@ button:disabled {
 .hero {
   min-height: 300px;
 }
+.hero-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.hero-main {
+  display: flex;
+  flex-direction: column;
+}
 .hero-title {
-  max-width: 16ch;
+  max-width: 14ch;
   margin: 6px 0 10px;
-  font-size: 40px;
+  font-size: clamp(30px, 6cqi, 44px);
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.025em;
@@ -418,7 +500,7 @@ button:disabled {
 .hero-text {
   margin: 0;
   color: var(--ink-2);
-  font-size: 16px;
+  font-size: 15.5px;
 }
 .hero-foot {
   display: flex;
@@ -429,13 +511,92 @@ button:disabled {
   padding-top: 28px;
   font-size: 13.5px;
 }
+/* Incidents that need attention fill the hero's right half when it is wide enough. */
+.hero-list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 480px) {
+  .hero-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+  .hero-list {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+  }
+}
+.hero-list li + li {
+  border-top: 1px solid var(--line);
+}
+.hero-list button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.hero-list .key {
+  margin: 0;
+}
+.hero-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hero-svc,
+.hero-kind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-svc {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.hero-kind {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.hero-count {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.hero-list button:hover .hero-svc {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero-more button {
+  display: inline-flex;
+  grid-template-columns: none;
+  gap: 6px;
+  width: auto;
+  padding-left: 22px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+}
 
 /* Error-rate ring */
+/* The ring grows to fill the space above its breakdown list. */
 .rate-ring {
+  container-type: size;
   position: relative;
-  display: grid;
-  place-items: center;
-  margin: 4px auto 0;
+  flex: 1;
+  min-height: 140px;
+  margin: 0 0 18px;
+}
+.rate-ring svg {
+  position: absolute;
+  inset: 0;
 }
 .ring-track {
   fill: none;
@@ -449,31 +610,55 @@ button:disabled {
 .ring-value {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  padding-top: 56px;
-  gap: 2px;
+  display: grid;
+  place-items: center;
 }
 .ring-num {
-  font-size: 32px;
+  font-size: clamp(26px, 15cqmin, 56px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .unit {
+  margin-left: 2px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: clamp(14px, 7cqmin, 24px);
   font-weight: 500;
 }
 
 /* Stats */
+/* Big number on top, details pinned to the bottom edge. */
 .stat {
   flex: 1;
   display: flex;
-  align-items: center;
-  padding: 2px 0 18px;
+  align-items: flex-start;
+  padding: 0 0 18px;
+}
+.stat-top {
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-sub {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+/* A list that shows only the rows that fit: rows that don't fit wrap into a
+   hidden second column, so a row is never cut in half. It never sets the
+   tile's height (contain: size); it takes the space left over, at least 5 rows. */
+.mini-list.fill {
+  contain: size;
+  flex: 1 1 0;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow: hidden;
+}
+.mini-list.fill li {
+  width: 100%;
 }
 .mini-list {
   margin: 0;
@@ -536,6 +721,22 @@ button:disabled {
   position: relative;
   width: 100%;
   min-height: 60px;
+}
+.tile > .chart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Throughput plot: takes all spare height; the SVG is sized from the box. */
+.chart-fill {
+  flex: 1;
+  min-height: 180px;
+}
+.chart-fill svg {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 .chart-empty {
   position: absolute;
@@ -1118,14 +1319,73 @@ td.slow {
 }
 
 /* ============ Responsive ============ */
-@media (max-width: 1080px) {
-  .top {
-    grid-template-columns: auto 1fr;
+@media (min-width: 1600px) {
+  .app {
+    --gap: 20px;
+    grid-template-columns: 244px minmax(0, 1fr);
   }
-  .tabs {
-    order: 3;
-    grid-column: 1 / -1;
-    justify-self: start;
+}
+/* Desktop: the first two rows of the Overview exactly fill the window height.
+   Rows can still grow if their content needs more room. */
+@media (min-width: 1280px) and (min-height: 680px) {
+  .grid {
+    grid-template-rows: repeat(
+      2,
+      minmax(min-content, max(320px, calc((100dvh - 3 * var(--gap)) / 2)))
+    );
+  }
+}
+/* Tablet: the sidebar shrinks to an icon rail. */
+@media (max-width: 1279px) {
+  .app {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .side {
+    gap: 26px;
+    padding: 22px 10px 10px;
+  }
+  .side .wordmark {
+    padding: 0;
+    font-size: 15px;
+    text-align: center;
+  }
+  .side .side-label,
+  .side .live-text,
+  .side .tag {
+    display: none;
+  }
+  .side-nav button,
+  .side-link {
+    justify-content: center;
+    padding: 0;
+  }
+  .side-nav .tab-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+  .side-status {
+    justify-content: center;
+    padding: 0 0 4px;
+  }
+  .side-seed {
+    padding: 0;
+  }
+  .theme-seg {
+    padding: 0;
+    background: none;
+  }
+  .theme-seg button.on {
+    display: none;
+  }
+  .theme-seg button {
+    height: 40px;
+    border-radius: 12px;
+    color: var(--ink-2);
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1134,36 +1394,98 @@ td.slow {
   .span-4 {
     grid-column: span 2;
   }
+}
+@media (max-width: 1080px) {
   .inc-detail {
     grid-template-columns: 1fr 1fr;
   }
 }
+/* Phone: a header row on top, the navigation in a bar along the bottom. */
 @media (max-width: 700px) {
-  .top {
-    padding: 16px;
-    gap: 14px;
+  .app {
+    --gap: 12px;
+    display: block;
+    padding: 0 12px calc(96px + env(safe-area-inset-bottom));
   }
-  .tabs {
-    width: 100%;
-    overflow-x: auto;
+  .side {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    height: auto;
+    padding: 16px 2px 14px;
+    border-radius: 0;
+    background: none;
   }
-  .tabs button {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding: 0 12px;
+  .side .wordmark {
+    margin-right: auto;
+    font-size: 22px;
   }
-  .hide-sm {
-    display: none;
+  .side .live-text,
+  .side .tag {
+    display: inline;
   }
-  .top-right .pill-btn {
+  .side-foot {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+  }
+  .side-status {
+    gap: 10px;
+    padding: 0 4px 0 0;
+  }
+  .side-seed,
+  .side-link,
+  .theme-seg button {
     width: 38px;
-    padding: 0;
+    height: 38px;
   }
-  .live {
-    margin-right: 0;
+  .theme-seg button {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--tile);
   }
-  .page {
-    padding: 0 16px 56px;
+  .side-link {
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--tile);
+  }
+  .side-nav {
+    position: fixed;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 40;
+    flex-direction: row;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 22px;
+    background: var(--tile);
+    box-shadow: 0 10px 30px rgba(20, 24, 40, 0.16);
+  }
+  .side-nav button {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 54px;
+    border-radius: 16px;
+    font-size: 11.5px;
+  }
+  .side-nav .side-label {
+    display: inline;
+  }
+  .side-nav .tab-badge {
+    top: 4px;
+    right: auto;
+    left: calc(50% + 4px);
+  }
+  .page > .tile {
+    min-height: 0;
+  }
+  .toasts {
+    bottom: calc(92px + env(safe-area-inset-bottom));
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
