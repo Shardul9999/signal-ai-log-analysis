@@ -11,3 +11,4 @@ dist/
 *.log
 reports/
 *.tsbuildinfo
+STUDY_GUIDE.md

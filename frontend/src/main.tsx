@@ -1311,7 +1311,12 @@ function App() {
               <ul className="mini-list fill">
                 {clusters.slice(0, 12).map((c) => (
                   <li key={c.id}>
-                    <span>{c.service}</span>
+                    <span className="pattern">
+                      <span className="pattern-msg" title={c.example}>
+                        {c.example}
+                      </span>
+                      <span className="pattern-svc">{c.service}</span>
+                    </span>
                     <span>{formatNumber(c.count)}</span>
                   </li>
                 ))}

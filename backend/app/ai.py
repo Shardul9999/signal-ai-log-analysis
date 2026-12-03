@@ -58,6 +58,8 @@ async def summarize(incident: dict, logs: list[dict]) -> dict:
             "message": redact(log["message"]),
             "timestamp": str(log["timestamp"]),
             "endpoint": log["endpoint"],
+            # Optional: helps the model tell errors from slow requests.
+            **{k: log[k] for k in ("severity", "latency_ms") if k in log},
         }
         for log in logs[:20]
     ]

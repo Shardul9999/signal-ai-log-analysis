@@ -123,7 +123,7 @@ Log search matches message, service and severity. Incident tabs filter active, r
 
 Security review: no key is stored in localStorage or URLs; log/incident content remains escaped React text; the design adds no third-party scripts or font requests. Existing API authentication, origin checks and Content Security Policy remain active. The production frontend build passes.
 
-Chromium browser checks passed at desktop (1440 px) and mobile (390 px) widths: invalid-key handling, valid login, WebSocket connection, log search, severity filtering, incident status filtering, service drilldown, mobile navigation and logout. No browser JavaScript errors or page-level horizontal overflow were detected. The wide log table scrolls inside its own container on small screens. Screenshots are in `docs/ui-preview/`.
+Chromium browser checks passed at desktop (1440 px) and mobile (390 px) widths: invalid-key handling, valid login, WebSocket connection, log search, severity filtering, incident status filtering, service drilldown, mobile navigation and logout. No browser JavaScript errors or page-level horizontal overflow were detected. The wide log table scrolls inside its own container on small screens. Current screenshots are in `docs/screenshots/`.
 
 
 ## Frontend redesign — 27 November 2026
