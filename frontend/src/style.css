@@ -682,6 +682,25 @@ button:disabled {
 .mini-list li span:last-child.red {
   color: var(--red);
 }
+/* Error pattern rows: what the error says, with its service underneath. */
+.mini-list li .pattern {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mini-list li .pattern .pattern-msg {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-list li .pattern .pattern-svc {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+}
 .mini-list li.mini-empty span {
   color: var(--muted);
   font-family: var(--sans);

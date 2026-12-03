@@ -27,7 +27,7 @@ from .metrics import (
 )
 from .models import Receipt, Log, Cluster, Incident
 from .schemas import LogEvent
-from .security import fingerprint
+from .security import fingerprint, redact
 from .storage import session
 
 logger = logging.getLogger("pipeline")
@@ -163,6 +163,40 @@ async def detect_log(data, redis):
             )
 
 
+EVIDENCE_LIMIT = 20
+ERROR_LEVELS = {"ERROR", "CRITICAL"}
+
+
+def pick_evidence(logs, kind, cluster=None, limit=EVIDENCE_LIMIT):
+    """Choose the logs the AI is shown for an incident, newest first.
+
+    Sending whatever the service logged around that time mixes unrelated errors into
+    the summary, so each incident kind gets the logs that describe it:
+    - new error pattern: that pattern's own logs (same message template)
+    - error-rate spike: the service's errors
+    - latency spike: the slowest requests
+    Falls back to the service's recent logs if nothing matches.
+    """
+    if kind == "error_cluster" and cluster is not None:
+        own = [log for log in logs if fingerprint(log.message) == cluster.fingerprint]
+        if own:
+            return own[:limit]
+    if kind == "latency":
+        return sorted(logs, key=lambda log: log.latency_ms, reverse=True)[:limit]
+    errors = [log for log in logs if log.severity in ERROR_LEVELS]
+    return (errors or logs)[:limit]
+
+
+def cluster_id_of(incident):
+    """Error-pattern incidents are keyed "cluster:<service>:<environment>:<cluster id>"."""
+    if incident.kind != "error_cluster":
+        return None
+    try:
+        return UUID(incident.group_key.rsplit(":", 1)[-1])
+    except ValueError:
+        return None
+
+
 async def summarize_incident(data, redis):
     incident_id = UUID(data["id"])
     async with session() as db:
@@ -171,7 +205,7 @@ async def summarize_incident(data, redis):
             raise ValueError("Unknown incident")
         if incident.summary:
             return
-        logs = (
+        candidates = (
             await db.scalars(
                 select(Log)
                 .where(
@@ -181,12 +215,24 @@ async def summarize_incident(data, redis):
                     Log.timestamp <= incident.first_seen + timedelta(minutes=5),
                 )
                 .order_by(Log.timestamp.desc())
-                .limit(20)
+                .limit(1000)
             )
         ).all()
+        cluster_id = cluster_id_of(incident)
+        cluster = await db.get(Cluster, cluster_id) if cluster_id else None
+        logs = pick_evidence(candidates, incident.kind, cluster)
         info = {"service": incident.service, "kind": incident.kind, "count": incident.count}
+        if cluster is not None:
+            info["error_pattern"] = redact(cluster.example)
         evidence = [
-            {"id": str(log.id), "message": log.message, "timestamp": log.timestamp, "endpoint": log.endpoint}
+            {
+                "id": str(log.id),
+                "message": log.message,
+                "timestamp": log.timestamp,
+                "endpoint": log.endpoint,
+                "severity": log.severity,
+                "latency_ms": log.latency_ms,
+            }
             for log in logs
         ]
     started = time.monotonic()

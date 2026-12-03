@@ -62,7 +62,7 @@ These scripts create clearly named synthetic services and records. The load test
 
 ## Frontend refresh validation
 
-The redesigned frontend passed the TypeScript/Vite production build and Chromium checks against the running local stack. Viewports: 1440×1050 and 390×844. Verified invalid-key feedback, authenticated login, active WebSocket connection, search, severity filtering, incident filters, cluster-to-service drilldown, responsive navigation and logout. No JavaScript page errors or page-level horizontal overflow. Inspected desktop and mobile screenshots; previews are stored in `docs/ui-preview/`.
+The redesigned frontend passed the TypeScript/Vite production build and Chromium checks against the running local stack. Viewports: 1440×1050 and 390×844. Verified invalid-key feedback, authenticated login, active WebSocket connection, search, severity filtering, incident filters, cluster-to-service drilldown, responsive navigation and logout. No JavaScript page errors or page-level horizontal overflow. Inspected desktop and mobile screenshots (since replaced; see below).
 
 The UI test reads the workspace key locally without printing it and exercises read-only interactions. It does not acknowledge/resolve incidents, trigger notifications or generate additional logs. The frontend dependencies are unchanged.
 
@@ -70,7 +70,17 @@ The UI test reads the workspace key locally without printing it and exercises re
 ## Frontend redesign validation — 27 November 2026
 
 - TypeScript check and Vite production build pass. Bundle: 246 kB JavaScript (77 kB gzip), 22 kB CSS; no size warning.
-- Headless Chromium checks ran against the demo-mode backend and Vite dev server at 1440×900 and 390×844. Exercised: invalid-key error, valid login, WebSocket connection, Sample logs generation, log search with service and level filters, incident expand/details, acknowledging an incident, clusters view, and mobile navigation. No JavaScript page errors or console errors (apart from the deliberate 401 from the invalid-key test). No page-level horizontal overflow on mobile. Screenshots were inspected manually; previews are in `docs/ui-preview/`.
+- Headless Chromium checks ran against the demo-mode backend and Vite dev server at 1440×900 and 390×844. Exercised: invalid-key error, valid login, WebSocket connection, Sample logs generation, log search with service and level filters, incident expand/details, acknowledging an incident, clusters view, and mobile navigation. No JavaScript page errors or console errors (apart from the deliberate 401 from the invalid-key test). No page-level horizontal overflow on mobile. Screenshots were inspected manually. They were removed on 3 December 2026 after the next redesign; current screenshots are in `docs/screenshots/`.
 - The rebuilt Docker dashboard image was checked in headless Chromium through nginx on port 8080: the new bundle is served with the existing Content Security Policy, all IBM Plex weights load from the dashboard's own origin, the authenticated WebSocket connects, and there were no policy violations, console errors or failed requests. The check was read-only (no sample logs or incident actions) and ran against an empty production database, so it covered the empty states.
 - `npm audit` now reports high-severity advisories in `vite` (via `launch-editor`) and `source-map-js`. These are development-tooling packages, present before the redesign, and are not part of the built dashboard. Run `npm audit fix` and rebuild to clear them.
 - No formal accessibility audit has been run. Text colours were chosen to meet WCAG AA contrast, and focus outlines are visible.
+
+
+## Summary evidence fix and dashboard redesign — 3 December 2026
+
+- **Bug found while taking README screenshots:** the summarizer gave the model the 20 most recent logs from the incident's service within five minutes, whatever they were. A "Restaurant search crashed" incident was summarized together with unrelated database and payment errors from the same service, and the model reported 50% confidence with a mixed cause.
+- **Fix:** evidence now matches the incident kind. A new error pattern gets that pattern's own logs (same message template) plus the pattern's example message. An error-rate spike gets the service's errors. A latency spike gets the slowest requests. Each piece of evidence now includes its level and latency.
+- **Result on the live stack (Gemini 3.5 Flash-Lite):** the same outage produced "The search index is unavailable, causing the restaurant search functionality to crash" at 80% confidence, and the three concurrent incidents each got a separate, specific summary.
+- 29 Python tests pass, including 7 new evidence-selection tests; Ruff passes. Tests ran on Python 3.12.
+- The frontend redesign (frosted glass, sidebar, light/dark theme, full-window layout) passed the TypeScript check and production build, and was reviewed in Chromium in both themes at 1920, 1440, 1100 and 390 px wide. README screenshots are in `docs/screenshots/`.
+- **Known limit:** the summary is written as soon as an incident opens, so its evidence covers the first matching logs. Later events in the same incident don't update it.
