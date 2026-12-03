@@ -12,6 +12,34 @@ import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import "./glass.css";
+
+// The frosted-glass styles in glass.css are scoped under html[data-look].
+document.documentElement.dataset.look = "frosted";
+
+// Theme: the user's saved choice, otherwise the operating system's setting.
+type Theme = "light" | "dark";
+const THEME_KEY = "signal-theme";
+const savedTheme = localStorage.getItem(THEME_KEY);
+const initialTheme: Theme =
+  savedTheme === "light" || savedTheme === "dark"
+    ? savedTheme
+    : matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+document.documentElement.dataset.theme = initialTheme;
+// Feed the pointer position to the hovered tile for its glass sheen.
+window.addEventListener(
+  "pointermove",
+  (event) => {
+    const tile = (event.target as Element | null)?.closest?.(".tile");
+    if (!(tile instanceof HTMLElement)) return;
+    const box = tile.getBoundingClientRect();
+    tile.style.setProperty("--mx", `${event.clientX - box.left}px`);
+    tile.style.setProperty("--my", `${event.clientY - box.top}px`);
+  },
+  { passive: true },
+);
 
 type Log = {
   id: string;
@@ -58,7 +86,13 @@ type IconName =
   | "logout"
   | "arrow"
   | "pause"
-  | "eye";
+  | "eye"
+  | "overview"
+  | "logs"
+  | "incidents"
+  | "clusters"
+  | "sun"
+  | "moon";
 
 const paths: Record<IconName, React.ReactNode> = {
   search: (
@@ -79,6 +113,34 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  overview: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  logs: <path d="M4 6h16M4 12h16M4 18h10" />,
+  incidents: (
+    <>
+      <path d="M12 4 3 19.5h18Z" />
+      <path d="M12 10v4.5m0 2.5v.01" />
+    </>
+  ),
+  clusters: (
+    <>
+      <path d="m12 4 8 4-8 4-8-4Z" />
+      <path d="m4 12 8 4 8-4M4 16l8 4 8-4" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2m0 15v2M4.6 4.6 6 6m12 12 1.4 1.4M2.5 12h2m15 0h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
 };
 function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (
@@ -98,18 +160,19 @@ function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   );
 }
 
-function useWidth<T extends HTMLElement>() {
+function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     if (!ref.current) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+    });
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, size.width, size.height] as const;
 }
 
 const formatNumber = (n: number) => new Intl.NumberFormat().format(n);
@@ -154,7 +217,7 @@ const niceCeil = (value: number) => {
 };
 
 function ThroughputChart({ logs }: { logs: Log[] }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width, height] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const minutes = width && width < 560 ? 30 : 60;
   const series = useMemo(() => {
@@ -176,7 +239,8 @@ function ThroughputChart({ logs }: { logs: Log[] }) {
   const peak = Math.max(0, ...series.map((b) => b.total));
   const top = niceCeil(Math.max(peak, 4));
   const axis = 36,
-    plotH = 168,
+    // The plot fills whatever height the tile gives it.
+    plotH = height ? Math.max(120, Math.floor(height) - 1) : 168,
     plotW = Math.max(0, width - axis),
     pitch = plotW / minutes,
     barW = Math.max(2, pitch * 0.6);
@@ -205,7 +269,7 @@ function ThroughputChart({ logs }: { logs: Log[] }) {
           </>
         )}
       </div>
-      <div ref={ref} className="chart-canvas" onMouseLeave={() => setHover(null)}>
+      <div ref={ref} className="chart-canvas chart-fill" onMouseLeave={() => setHover(null)}>
         {peak === 0 && (
           <div className="chart-empty">No events in the last {minutes} minutes</div>
         )}
@@ -347,7 +411,7 @@ function TimelineLanes({
   range: TimelineRange;
   onOpen: (id: string) => void;
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<string | null>(null);
   const { ms: span, words } = TIMELINE_RANGES[range];
   const now = Date.now();
@@ -465,7 +529,7 @@ function RateRing({ rate }: { rate: number }) {
     r = (size - stroke) / 2,
     circumference = 2 * Math.PI * r;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
       {rate > 0 && (
         <circle
@@ -528,6 +592,12 @@ function Empty({ title, text }: { title: string; text: string }) {
 }
 
 const tabs: Tab[] = ["Overview", "Logs", "Incidents", "Clusters"];
+const tabIcons: Record<Tab, IconName> = {
+  Overview: "overview",
+  Logs: "logs",
+  Incidents: "incidents",
+  Clusters: "clusters",
+};
 
 function App() {
   const [key, setKey] = useState(""),
@@ -547,6 +617,12 @@ function App() {
     [seeding, setSeeding] = useState(false),
     [pending, setPending] = useState("");
   const [incidentFilter, setIncidentFilter] = useState("active");
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  function chooseTheme(next: Theme) {
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(THEME_KEY, next);
+  }
   const [expanded, setExpanded] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
   const api = useCallback(
@@ -660,9 +736,23 @@ function App() {
         .includes(query.toLowerCase()),
   );
   const errors = logs.filter(isError);
+  const warnings = logs.filter((log) => log.severity === "WARN").length;
   const activeIncidents = incidents.filter(isActive);
   const openIncidents = incidents.filter((i) => i.status === "open");
+  useEffect(() => {
+    // The ambient light behind the glass turns warm while incidents are open.
+    document.documentElement.dataset.health = openIncidents.length ? "alert" : "calm";
+  }, [openIncidents.length]);
   const ackCount = activeIncidents.length - openIncidents.length;
+  // Status tile list: open before acknowledged, then the noisiest first.
+  const worstIncidents = [...activeIncidents]
+    .sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || b.count - a.count)
+    .slice(0, 4);
+  const lastEvent = logs.reduce<string | undefined>(
+    (latest, log) => (!latest || log.timestamp > latest ? log.timestamp : latest),
+    undefined,
+  );
+  const patternEvents = clusters.reduce((sum, c) => sum + c.count, 0);
   const errorRate = logs.length ? errors.length / logs.length : 0;
   const serviceData = services
     .map((name) => {
@@ -671,6 +761,7 @@ function App() {
       return { name, total, errors: errs, rate: total ? errs / total : 0 };
     })
     .sort((a, b) => b.rate - a.rate || b.total - a.total);
+  const volume = [...serviceData].sort((a, b) => b.total - a.total);
   const incidentCounts: Record<string, number> = {
     active: activeIncidents.length,
     resolved: incidents.filter((i) => i.status === "resolved").length,
@@ -689,7 +780,9 @@ function App() {
     heroText = "Click Sample logs or send events to the ingest API.";
   } else if (openIncidents.length) {
     heroTitle = `${plural(openIncidents.length, "incident")} need${openIncidents.length === 1 ? "s" : ""} attention`;
-    heroText = [...new Set(openIncidents.map((i) => i.service))].join(" · ");
+    const affected = new Set(openIncidents.map((i) => i.service)).size;
+    const newest = Math.max(...openIncidents.map(incidentEnd));
+    heroText = `${plural(affected, "service")} affected · latest ${ago(new Date(newest).toISOString())}`;
   } else if (ackCount) {
     heroTitle = `${plural(ackCount, "incident")} being handled`;
     heroText = "Acknowledged and waiting to be resolved.";
@@ -1009,56 +1102,74 @@ function App() {
 
   return (
     <div className="app">
-      <header className="top">
+      <aside className="side">
         <div className="wordmark" aria-label="signal">
           signal<span className="brand-dot" />
         </div>
-        <nav className="tabs" aria-label="Main navigation">
+        <nav className="side-nav" aria-label="Main navigation">
           {tabs.map((name) => (
             <button
               key={name}
               className={tab === name ? "on" : ""}
               aria-current={tab === name ? "page" : undefined}
+              title={name}
               onClick={() => setTab(name)}
             >
-              {name}
+              <Icon name={tabIcons[name]} size={18} />
+              <span className="side-label">{name}</span>
               {name === "Incidents" && openIncidents.length > 0 && (
                 <span className="tab-badge">{openIncidents.length}</span>
               )}
             </button>
           ))}
         </nav>
-        <div className="top-right">
-          <span className={`live ${connected ? "" : "off"}`}>
-            <span className="dot" />
-            {connected ? "Live" : "Offline"}
-          </span>
-          {config?.mode === "demo" && (
+        <div className="side-foot">
+          <div className="side-status">
             <span
-              className="tag"
-              title="In-memory data that resets when the server restarts"
+              className={`live ${connected ? "" : "off"}`}
+              title={connected ? "Live updates connected" : "Live updates offline"}
             >
-              Demo
+              <span className="dot" />
+              <span className="live-text">{connected ? "Live" : "Offline"}</span>
             </span>
-          )}
+            {config?.mode === "demo" && (
+              <span
+                className="tag"
+                title="In-memory data that resets when the server restarts"
+              >
+                Demo
+              </span>
+            )}
+          </div>
+          <div className="theme-seg" role="group" aria-label="Theme">
+            {(["light", "dark"] as Theme[]).map((value) => (
+              <button
+                key={value}
+                className={theme === value ? "on" : ""}
+                aria-pressed={theme === value}
+                title={value === "light" ? "Light theme" : "Dark theme"}
+                onClick={() => chooseTheme(value)}
+              >
+                <Icon name={value === "light" ? "sun" : "moon"} size={15} />
+                <span className="side-label">{value === "light" ? "Light" : "Dark"}</span>
+              </button>
+            ))}
+          </div>
           <button
-            className="pill-btn pill-ink"
+            className="pill-btn pill-ink side-seed"
             disabled={seeding}
             onClick={() => void seed()}
+            title="Send 100 sample events"
           >
             <Icon name="plus" size={15} />
-            <span className="hide-sm">{seeding ? "Sending…" : "Sample logs"}</span>
+            <span className="side-label">{seeding ? "Sending…" : "Sample logs"}</span>
           </button>
-          <button
-            className="round-btn"
-            onClick={logout}
-            aria-label="Disconnect"
-            title="Disconnect"
-          >
-            <Icon name="logout" size={15} />
+          <button className="side-link" onClick={logout} aria-label="Disconnect" title="Disconnect">
+            <Icon name="logout" size={16} />
+            <span className="side-label">Disconnect</span>
           </button>
         </div>
-      </header>
+      </aside>
 
       <main className="page">
         {tab === "Overview" && (
@@ -1074,22 +1185,52 @@ function App() {
                 </>
               }
             >
-              <h1 className="hero-title">{heroTitle}</h1>
-              <p className="hero-text">{heroText}</p>
-              <div className="hero-foot">
-                {activeIncidents.length > 0 ? (
-                  <button className="pill-btn pill-ink" onClick={() => setTab("Incidents")}>
-                    Review incidents <Icon name="arrow" size={15} />
-                  </button>
-                ) : (
-                  <button className="pill-btn" onClick={() => setTab("Logs")}>
-                    Open logs <Icon name="arrow" size={15} />
-                  </button>
+              <div className="hero-body">
+                <div className="hero-main">
+                  <h1 className="hero-title">{heroTitle}</h1>
+                  <p className="hero-text">{heroText}</p>
+                  <div className="hero-foot">
+                    {activeIncidents.length > 0 ? (
+                      <button className="pill-btn pill-ink" onClick={() => setTab("Incidents")}>
+                        Review incidents <Icon name="arrow" size={15} />
+                      </button>
+                    ) : (
+                      <button className="pill-btn" onClick={() => setTab("Logs")}>
+                        Open logs <Icon name="arrow" size={15} />
+                      </button>
+                    )}
+                    <span className="dim">
+                      AI {config?.ai_mode === "live" ? "live" : "offline"} ·{" "}
+                      {ackCount} acknowledged
+                    </span>
+                  </div>
+                </div>
+                {worstIncidents.length > 0 && (
+                  <ul className="hero-list" aria-label="Incidents needing attention">
+                    {worstIncidents.map((i) => (
+                      <li key={i.id}>
+                        <button onClick={() => openIncident(i.id)}>
+                          <i className={`key ${kindOf(i.kind).cls}`} />
+                          <span className="hero-item">
+                            <span className="hero-svc">{i.service}</span>
+                            <span className="hero-kind">
+                              {kindOf(i.kind).label} · {ago(i.first_seen)}
+                            </span>
+                          </span>
+                          <span className="mono hero-count">{formatNumber(i.count)}</span>
+                        </button>
+                      </li>
+                    ))}
+                    {activeIncidents.length > worstIncidents.length && (
+                      <li className="hero-more">
+                        <button onClick={() => setTab("Incidents")}>
+                          +{activeIncidents.length - worstIncidents.length} more
+                          <Icon name="arrow" size={13} />
+                        </button>
+                      </li>
+                    )}
+                  </ul>
                 )}
-                <span className="dim">
-                  AI {config?.ai_mode === "live" ? "live" : "offline"} ·{" "}
-                  {ackCount} acknowledged
-                </span>
               </div>
             </Tile>
 
@@ -1097,24 +1238,13 @@ function App() {
               <div className="rate-ring">
                 <RateRing rate={errorRate} />
                 <div className="ring-value">
-                  <span className="ring-num">{(errorRate * 100).toFixed(1)}</span>
-                  <span className="unit">%</span>
+                  <span>
+                    <span className="ring-num">{(errorRate * 100).toFixed(1)}</span>
+                    <span className="unit">%</span>
+                  </span>
                 </div>
               </div>
-              <p className="tile-foot">
-                {formatNumber(errors.length)} of {formatNumber(logs.length)} events
-              </p>
-            </Tile>
-
-            <Tile label="Events">
-              <div className="stat">
-                <span className="big-num">{formatNumber(logs.length)}</span>
-              </div>
               <ul className="mini-list">
-                <li>
-                  <span>Services</span>
-                  <span>{services.length}</span>
-                </li>
                 <li>
                   <span>Errors</span>
                   <span className={errors.length ? "red" : ""}>
@@ -1122,9 +1252,37 @@ function App() {
                   </span>
                 </li>
                 <li>
-                  <span>Sample</span>
-                  <span>Latest 300</span>
+                  <span>Warnings</span>
+                  <span>{formatNumber(warnings)}</span>
                 </li>
+                <li>
+                  <span>Other</span>
+                  <span>{formatNumber(logs.length - errors.length - warnings)}</span>
+                </li>
+              </ul>
+            </Tile>
+
+            <Tile label="Events">
+              <div className="stat stat-top">
+                <span className="big-num">{formatNumber(logs.length)}</span>
+                <span className="stat-sub">
+                  {plural(services.length, "service")}
+                  {lastEvent && ` · last ${ago(lastEvent)}`}
+                </span>
+              </div>
+              {/* Shows as many services as the tile has room for. */}
+              <ul className="mini-list fill">
+                {volume.slice(0, 12).map((s) => (
+                  <li key={s.name}>
+                    <span>{s.name}</span>
+                    <span>{formatNumber(s.total)}</span>
+                  </li>
+                ))}
+                {!volume.length && (
+                  <li className="mini-empty">
+                    <span>None yet</span>
+                  </li>
+                )}
               </ul>
             </Tile>
 
@@ -1144,11 +1302,14 @@ function App() {
                 </button>
               }
             >
-              <div className="stat">
+              <div className="stat stat-top">
                 <span className="big-num">{clusters.length}</span>
+                <span className="stat-sub">
+                  {formatNumber(patternEvents)} warnings and errors grouped
+                </span>
               </div>
-              <ul className="mini-list">
-                {clusters.slice(0, 3).map((c) => (
+              <ul className="mini-list fill">
+                {clusters.slice(0, 12).map((c) => (
                   <li key={c.id}>
                     <span>{c.service}</span>
                     <span>{formatNumber(c.count)}</span>
