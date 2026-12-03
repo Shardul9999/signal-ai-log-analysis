@@ -83,7 +83,7 @@ button:disabled {
   gap: 8px;
   color: var(--ink-2);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .dot {
   display: inline-block;
@@ -133,9 +133,9 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 38px;
+  height: 36px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--tile);
   color: var(--ink);
@@ -163,17 +163,17 @@ button:disabled {
   width: 100%;
   height: 48px;
   justify-content: space-between;
-  padding: 0 22px;
+  padding: 0 20px;
   font-size: 15px;
 }
 .round-btn {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--tile);
   color: var(--ink);
@@ -184,7 +184,7 @@ button:disabled {
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: none;
@@ -198,9 +198,9 @@ button:disabled {
   text-underline-offset: 3px;
 }
 .field {
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 999px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--field);
   color: var(--ink);
@@ -216,7 +216,7 @@ button:disabled {
   border-color: var(--ink);
 }
 .select {
-  padding-right: 38px;
+  padding-right: 40px;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2373695e' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -244,8 +244,8 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 26px;
-  border-radius: 24px;
+  padding: 28px;
+  border-radius: 20px;
   background: var(--tile);
   text-align: left;
 }
@@ -267,7 +267,7 @@ button:disabled {
 .login-error {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--red);
   font-size: 14px;
 }
@@ -290,11 +290,11 @@ button:disabled {
   top: var(--gap);
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: 32px;
   height: calc(100vh - 2 * var(--gap));
   height: calc(100dvh - 2 * var(--gap));
-  padding: 26px 12px 12px;
-  border-radius: 24px;
+  padding: 24px 12px 12px;
+  border-radius: 16px;
   background: var(--tile);
   color: var(--ink);
 }
@@ -312,10 +312,10 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 42px;
+  height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   background: none;
   color: var(--ink-2);
   font-size: 14.5px;
@@ -346,18 +346,18 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 26px;
-  padding: 0 12px 6px;
+  min-height: 24px;
+  padding: 0 12px 8px;
 }
 .side-seed {
   width: 100%;
-  height: 42px;
+  height: 40px;
 }
 .theme-seg {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
+  padding: 2px;
+  border-radius: 10px;
   background: var(--track);
 }
 .theme-seg button {
@@ -365,10 +365,10 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   height: 32px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: none;
   color: var(--muted);
   font-size: 13px;
@@ -402,7 +402,7 @@ button:disabled {
 .live {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--ink-2);
   font-size: 13.5px;
   font-weight: 500;
@@ -411,8 +411,8 @@ button:disabled {
   background: var(--muted);
 }
 .tag {
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 6px;
   border: 1px solid var(--muted);
   color: var(--ink-2);
   font-size: 12.5px;
@@ -447,8 +447,8 @@ button:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 22px 24px 24px;
-  border-radius: 24px;
+  padding: 24px;
+  border-radius: 16px;
   background: var(--tile);
   color: var(--ink);
 }
@@ -457,7 +457,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 22px;
+  min-height: 24px;
   margin-bottom: 16px;
 }
 .tile.flush {
@@ -469,7 +469,7 @@ button:disabled {
   padding: 0 24px;
 }
 .tile-foot {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
   font-size: 13.5px;
   text-align: center;
@@ -491,7 +491,7 @@ button:disabled {
 }
 .hero-title {
   max-width: 14ch;
-  margin: 6px 0 10px;
+  margin: 8px 0 8px;
   font-size: clamp(30px, 6cqi, 44px);
   font-weight: 500;
   line-height: 1.1;
@@ -506,7 +506,7 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 18px;
+  gap: 12px 16px;
   margin-top: auto;
   padding-top: 28px;
   font-size: 13.5px;
@@ -538,7 +538,7 @@ button:disabled {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 0;
+  padding: 8px 0;
   border: 0;
   background: none;
   text-align: left;
@@ -577,7 +577,7 @@ button:disabled {
 .hero-more button {
   display: inline-flex;
   grid-template-columns: none;
-  gap: 6px;
+  gap: 4px;
   width: auto;
   padding-left: 22px;
   color: var(--ink-2);
@@ -592,7 +592,7 @@ button:disabled {
   position: relative;
   flex: 1;
   min-height: 140px;
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 .rate-ring svg {
   position: absolute;
@@ -615,7 +615,7 @@ button:disabled {
 }
 .ring-num {
   font-size: clamp(26px, 15cqmin, 56px);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -633,12 +633,12 @@ button:disabled {
   flex: 1;
   display: flex;
   align-items: flex-start;
-  padding: 0 0 18px;
+  padding: 0 0 16px;
 }
 .stat-top {
   flex: none;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .stat-sub {
   color: var(--muted);
@@ -650,7 +650,7 @@ button:disabled {
 .mini-list.fill {
   contain: size;
   flex: 1 1 0;
-  min-height: 190px;
+  min-height: 192px;
   display: flex;
   flex-direction: column;
   flex-wrap: wrap;
@@ -712,9 +712,9 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 20px;
-  min-height: 22px;
-  margin: -6px 0 14px;
+  gap: 8px 20px;
+  min-height: 24px;
+  margin: -4px 0 16px;
   color: var(--ink-2);
   font-size: 13.5px;
 }
@@ -726,7 +726,7 @@ button:disabled {
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: 7px;
+  margin-right: 8px;
   border-radius: 2px;
   vertical-align: -1px;
 }
@@ -832,12 +832,12 @@ button:disabled {
   font-size: 12px;
 }
 .lane-more {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 12.5px;
 }
 .chart-empty-full {
   position: static;
-  min-height: 90px;
+  min-height: 88px;
 }
 .chart-axis {
   display: flex;
@@ -855,7 +855,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 0;
+  padding: 16px 0;
 }
 .inc-list .inc:first-child .inc-row {
   padding-top: 2px;
@@ -865,7 +865,7 @@ button:disabled {
   min-width: 0;
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   padding: 0;
   border: 0;
   background: none;
@@ -914,7 +914,7 @@ button:disabled {
 .inc-meta {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -939,21 +939,21 @@ button:disabled {
   gap: 8px;
 }
 .inc-actions .pill-btn {
-  height: 34px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
   font-size: 13.5px;
 }
 .inc-actions .round-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
 }
 .inc-detail {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;
   gap: 20px 28px;
-  margin: 0 0 18px 24px;
-  padding: 18px 20px;
-  border-radius: 18px;
+  margin: 0 0 16px 24px;
+  padding: 16px 20px;
+  border-radius: 12px;
   background: var(--field);
 }
 .inc-detail .label {
@@ -961,12 +961,12 @@ button:disabled {
   color: var(--muted);
 }
 .inc-detail p {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   color: var(--ink);
   font-size: 14px;
 }
 .inc-detail ol {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding-left: 20px;
   color: var(--ink);
   font-size: 14px;
@@ -981,8 +981,8 @@ button:disabled {
 .kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 14px;
-  margin: 6px 0 0;
+  gap: 4px 16px;
+  margin: 8px 0 0;
   font-size: 13.5px;
 }
 .kv dt {
@@ -1007,7 +1007,7 @@ button:disabled {
   display: grid;
   grid-template-columns: minmax(70px, 1fr) minmax(80px, 160px) 56px 44px;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   width: 100%;
   padding: 12px 0;
   border: 0;
@@ -1060,7 +1060,7 @@ table {
   font-size: 14px;
 }
 th {
-  padding: 0 12px 10px;
+  padding: 0 12px 8px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: 12.5px;
@@ -1069,7 +1069,7 @@ th {
   white-space: nowrap;
 }
 td {
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -1142,7 +1142,7 @@ td.slow {
 }
 .lvl-critical {
   padding: 1px 8px 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--red);
   color: #fff;
   font-weight: 500;
@@ -1171,18 +1171,18 @@ td.slow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 0 24px 16px;
 }
 .search {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1 1 260px;
   max-width: 440px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 999px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--field);
   color: var(--muted);
@@ -1206,15 +1206,15 @@ td.slow {
 .seg {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
+  padding: 2px;
+  border-radius: 10px;
   background: var(--field);
 }
 .seg button {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: none;
   color: var(--ink-2);
   font-size: 13.5px;
@@ -1277,7 +1277,7 @@ td.slow {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 36px 16px;
   text-align: center;
 }
@@ -1286,7 +1286,7 @@ td.slow {
 }
 .empty strong {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .empty p {
   max-width: 340px;
@@ -1312,8 +1312,8 @@ td.slow {
   align-items: center;
   gap: 12px;
   max-width: 100%;
-  padding: 8px 8px 8px 18px;
-  border-radius: 999px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
   background: var(--ink);
   color: var(--tile);
   font-size: 14px;
@@ -1329,7 +1329,7 @@ td.slow {
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   background: none;
   opacity: 0.65;
 }
@@ -1360,8 +1360,8 @@ td.slow {
     grid-template-columns: 72px minmax(0, 1fr);
   }
   .side {
-    gap: 26px;
-    padding: 22px 10px 10px;
+    gap: 24px;
+    padding: 20px 8px 8px;
   }
   .side .wordmark {
     padding: 0;
@@ -1403,7 +1403,7 @@ td.slow {
   }
   .theme-seg button {
     height: 40px;
-    border-radius: 12px;
+    border-radius: 8px;
     color: var(--ink-2);
   }
   .grid {
@@ -1430,9 +1430,9 @@ td.slow {
     position: static;
     flex-direction: row;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     height: auto;
-    padding: 16px 2px 14px;
+    padding: 16px 0;
     border-radius: 0;
     background: none;
   }
@@ -1450,24 +1450,24 @@ td.slow {
     margin: 0;
   }
   .side-status {
-    gap: 10px;
+    gap: 8px;
     padding: 0 4px 0 0;
   }
   .side-seed,
   .side-link,
   .theme-seg button {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
   .theme-seg button {
     flex: none;
     border: 1px solid var(--line);
-    border-radius: 50%;
+    border-radius: 10px;
     background: var(--tile);
   }
   .side-link {
     border: 1px solid var(--line);
-    border-radius: 50%;
+    border-radius: 10px;
     background: var(--tile);
   }
   .side-nav {
@@ -1478,8 +1478,8 @@ td.slow {
     z-index: 40;
     flex-direction: row;
     gap: 2px;
-    padding: 6px;
-    border-radius: 22px;
+    padding: 4px;
+    border-radius: 16px;
     background: var(--tile);
     box-shadow: 0 10px 30px rgba(20, 24, 40, 0.16);
   }
@@ -1487,9 +1487,9 @@ td.slow {
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    gap: 3px;
-    height: 54px;
-    border-radius: 16px;
+    gap: 4px;
+    height: 56px;
+    border-radius: 12px;
     font-size: 11.5px;
   }
   .side-nav .side-label {
@@ -1516,8 +1516,8 @@ td.slow {
     grid-column: auto;
   }
   .tile {
-    padding: 20px 20px 22px;
-    border-radius: 22px;
+    padding: 20px;
+    border-radius: 16px;
   }
   .tile.flush .tile-head,
   .toolbar {
